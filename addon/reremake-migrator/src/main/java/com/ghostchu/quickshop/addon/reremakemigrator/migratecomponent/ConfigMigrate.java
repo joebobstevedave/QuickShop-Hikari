@@ -130,17 +130,31 @@ public class ConfigMigrate extends AbstractMigrateComponent {
   }
 
   private void copyValue(final String keyName) {
+	  if(!getReremake().getConfig().contains(keyName)) {
+		  return;
+	  }
 
-    if(getReremake().getConfig().contains(keyName)) {
-      final Object value = getReremake().getConfig().get(keyName);
-      // Handle ConfigurationSection (MemorySection) by converting it to a basic type
-      if(value instanceof ConfigurationSection) {
-        final ConfigurationSection section = (ConfigurationSection) value;
-        copyConfigurationSection(keyName, section);
-      } else {
-        getHikari().getConfig().set(keyName, value);
-      }
-    }
+	  final Object value = getReremake().getConfig().get(keyName);
+
+	  if(value instanceof ConfigurationSection) {
+		  final ConfigurationSection section = (ConfigurationSection) value;
+		  flattenAndCopySection(keyName, section);
+	  } else {
+		  getHikari().getConfig().set(keyName, value);
+	  }
+  }
+
+  private void flattenAndCopySection(final String parentKey, final ConfigurationSection section) {
+	  for(final String key : section.getKeys(false)) {
+		  final Object value = section.get(key);
+		  final String fullKey = parentKey + "." + key;
+
+		  if(value instanceof ConfigurationSection) {
+			  flattenAndCopySection(fullKey, (ConfigurationSection) value);
+		  } else {
+			  getHikari().getConfig().set(fullKey, value);
+		  }
+	  }
   }
 
   private void copyConfigurationSection(final String parentKey, final ConfigurationSection section) {
